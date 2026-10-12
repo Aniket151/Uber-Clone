@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet'
+import PropTypes from 'prop-types';
+
 
 const defaultCenter = [20.5937, 78.9629] // Center of India as a sensible default
 
@@ -13,6 +15,13 @@ const MapCenterUpdater = ({ position, initialCenterSet }) => {
         }
     }, [position, map, initialCenterSet]);
     return null;
+};
+
+MapCenterUpdater.propTypes = {
+    position: PropTypes.arrayOf(PropTypes.number),
+    initialCenterSet: PropTypes.shape({
+        current: PropTypes.bool.isRequired,
+    }).isRequired,
 };
 
 const LiveTracking = () => {
