@@ -22,6 +22,10 @@ jobs:
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
+        env:
+          VITE_BASE_URL: https://uber-clone-backend-kzql.onrender.com
+          VITE_API_URL: https://uber-clone-backend-kzql.onrender.com
+          VITE_SOCKET_URL: https://uber-clone-backend-kzql.onrender.com
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_KIND_MUD_0E0012100 }}
           repo_token: ${{ secrets.GITHUB_TOKEN }} # Used for Github integrations (i.e. PR comments)
