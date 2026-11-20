@@ -1,0 +1,18 @@
+
+# Java / Maven build files
+**/target/
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# Environment variables
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# IDE settings
+.vscode/
+
+# Logs
+*.log

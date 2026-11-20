@@ -1,3 +1,4 @@
+
 package com.uberclone.backend.service;
 
 import com.uberclone.backend.exception.UnauthorizedException;
@@ -14,15 +15,18 @@ import java.util.Arrays;
 
 @Service
 public class AuthService {
+
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final CaptainRepository captainRepository;
     private final BlacklistTokenRepository blacklistTokenRepository;
 
-    public AuthService(JwtService jwtService,
-                       UserRepository userRepository,
-                       CaptainRepository captainRepository,
-                       BlacklistTokenRepository blacklistTokenRepository) {
+    public AuthService(
+            JwtService jwtService,
+            UserRepository userRepository,
+            CaptainRepository captainRepository,
+            BlacklistTokenRepository blacklistTokenRepository) {
+
         this.jwtService = jwtService;
         this.userRepository = userRepository;
         this.captainRepository = captainRepository;
@@ -30,51 +34,74 @@ public class AuthService {
     }
 
     public User requireUser(HttpServletRequest request) {
+
         String token = requireToken(request);
+
         if (blacklistTokenRepository.existsByToken(token)) {
             throw new UnauthorizedException("Unauthorized");
         }
+
         String id = jwtService.parseSubjectId(token);
-        return userRepository.findById(id).orElseThrow(() -> new UnauthorizedException("Unauthorized"));
+
+        return userRepository.findById(id)
+                .orElseThrow(() -> new UnauthorizedException("Unauthorized"));
     }
 
     public Captain requireCaptain(HttpServletRequest request) {
+
         String token = requireToken(request);
+
         if (blacklistTokenRepository.existsByToken(token)) {
             throw new UnauthorizedException("Unauthorized");
         }
+
         String id = jwtService.parseSubjectId(token);
-        return captainRepository.findById(id).orElseThrow(() -> new UnauthorizedException("Unauthorized"));
+
+        return captainRepository.findById(id)
+                .orElseThrow(() -> new UnauthorizedException("Unauthorized"));
     }
 
     public String requireToken(HttpServletRequest request) {
-        String token = tokenFromCookie(request);
-        if (token == null) {
-            token = tokenFromAuthorization(request);
+
+        // 1. Check Authorization header first
+        String token = tokenFromAuthorization(request);
+
+        // 2. If no Authorization token, check cookie
+        if (token == null || token.isBlank()) {
+            token = tokenFromCookie(request);
         }
+
+        // 3. Reject request if no token exists
         if (token == null || token.isBlank()) {
             throw new UnauthorizedException("Unauthorized");
         }
-        return token;
+
+        return token.trim();
+    }
+
+    private String tokenFromAuthorization(HttpServletRequest request) {
+
+        String header = request.getHeader("Authorization");
+
+        if (header == null || !header.startsWith("Bearer ")) {
+            return null;
+        }
+
+        return header.substring(7).trim();
     }
 
     private String tokenFromCookie(HttpServletRequest request) {
+
         Cookie[] cookies = request.getCookies();
+
         if (cookies == null) {
             return null;
         }
+
         return Arrays.stream(cookies)
                 .filter(cookie -> "token".equals(cookie.getName()))
                 .map(Cookie::getValue)
                 .findFirst()
                 .orElse(null);
-    }
-
-    private String tokenFromAuthorization(HttpServletRequest request) {
-        String header = request.getHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
-            return null;
-        }
-        return header.substring(7);
     }
 }

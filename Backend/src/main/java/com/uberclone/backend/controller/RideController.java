@@ -1,4 +1,5 @@
 package com.uberclone.backend.controller;
+import com.uberclone.backend.dto.RideNotificationDTO;
 
 import com.uberclone.backend.dto.CreateRideRequest;
 import com.uberclone.backend.dto.RideIdRequest;
@@ -54,17 +55,21 @@ public class RideController {
     Ride createRide(@Valid @RequestBody CreateRideRequest request, HttpServletRequest httpRequest) {
         User user = authService.requireUser(httpRequest);
         Ride ride = rideService.createRide(user, request);
-        Ride rideWithUser = rideService.populate(ride, false);
+        //Ride rideWithUser = rideService.populate(ride, false);
+        rideService.populate(ride, true);
+
+// Separate object for captain notifications
+RideNotificationDTO notification = new RideNotificationDTO(ride);
 
         // Best-effort: notify nearby captains. If Maps API is unavailable, broadcast to all online captains.
         try {
             Location pickupCoordinates = mapService.getAddressCoordinate(request.getPickup());
             captainLocationService.findCaptainsNear(pickupCoordinates, 2)
-                    .forEach(captain -> socketIoService.sendMessageToSocketId(captain.getSocketId(), "new-ride", rideWithUser));
+                    .forEach(captain -> socketIoService.sendMessageToSocketId(captain.getSocketId(), "new-ride", notification));
         } catch (Exception e) {
             // Maps geocoding failed — fall back to broadcasting to all captains with a socket ID
             captainLocationService.findAllOnlineCaptains()
-                    .forEach(captain -> socketIoService.sendMessageToSocketId(captain.getSocketId(), "new-ride", rideWithUser));
+                    .forEach(captain -> socketIoService.sendMessageToSocketId(captain.getSocketId(), "new-ride", notification));
         }
 
         return ride;
